@@ -114,3 +114,10 @@ test('parses the reference configuration', () => {
   assert.equal(c.table('2.8.10.2').length, 2);
   assert.deepEqual([...c.deviceInfo.keys()].sort(), ['2.2', '2.3', '2.4', '2.5']);
 });
+
+test('decodes columns added in LCOS 10.72', () => {
+  assert.equal(schema.label('2.70.12.1', '6'), 'Active');
+  assert.equal(schema.decode('2.70.12.1', '6', '0'), 'Yes');
+  assert.equal(schema.label('2.2.19', '21'), 'S-VLAN ID');
+  assert.equal(schema.decode('2.2.4', '6', '2'), 'AAL-5');
+});

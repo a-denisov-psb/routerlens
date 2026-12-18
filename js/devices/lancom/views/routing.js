@@ -75,6 +75,8 @@
   }
 
   function ipv6Card(config) {
+    // The 'Active' column exists from LCOS 10.72 on.
+    const hasActive = config.table('2.70.12.1').some(function (row) { return '6' in row; });
     const items = config.table('2.70.12.1').map(function (row) {
       return {
         row: row,
@@ -88,12 +90,15 @@
       noun: 'routes',
       empty: 'No IPv6 routes in this file.',
       items: items,
-      columns: [
+      columns: (hasActive ? [
+        { label: 'Active', filter: 'select', value: function (it) { return schema.decode('2.70.12.1', '6', it.row['6']); },
+          cell: function (it) { return h('span', { class: 'pill ' + (it.row['6'] === '0' ? 'pill-on' : 'pill-off') }, schema.decode('2.70.12.1', '6', it.row['6'])); } },
+      ] : []).concat([
         { label: 'Prefix', filter: 'text', value: function (it) { return it.row['1'] || ''; }, cell: function (it) { return h('code', null, it.row['1'] || ui.EMPTY); } },
         { label: 'Router', filter: 'text', value: function (it) { return it.row['3'] || ''; }, cell: function (it) { return routerCell(it.row['3']); } },
         { label: 'Tag', cell: function (it) { return it.row['2'] && it.row['2'] !== '0' ? it.row['2'] : lui.dash(); } },
         { label: 'Comment', filter: 'text', value: function (it) { return it.row['4'] || ''; }, cell: function (it) { return lui.textOrDash(it.row['4']); } },
-      ],
+      ]),
     });
   }
 

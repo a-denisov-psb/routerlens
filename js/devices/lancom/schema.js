@@ -143,6 +143,7 @@
       ['11', 'ATM VPI'], ['12', 'ATM VCI'], ['14', 'DSL ports'], ['16', 'VLAN ID'],
       ['15', 'MAC type', { 0: 'Local', 1: 'Global', 2: 'User defined' }], ['13', 'User defined MAC'],
       ['17', 'Priority mapping', { 0: 'Off', 1: '1TR112', 2: 'DSCP' }], ['19', 'IPv6 profile'],
+      ['21', 'S-VLAN ID'], // LCOS 10.72+
     ] },
     '2.2.5': { title: 'PPP', path: 'Setup > WAN > PPP', cols: [
       ['1', 'Remote site'], ['6', 'User name'], ['3', 'Password'], ['2', 'Authentication (request)', PPP_AUTH],
@@ -154,7 +155,7 @@
       ['3', 'Layer 3', { 4: 'PPP', 5: 'APPP', 6: 'SC-PPP', 7: 'SC-APPP', 8: 'SC-TRANS', 9: 'DHCP', 255: 'Transparent' }],
       ['4', 'Layer 2', { 0: 'X.75/LAPB', 1: 'Transparent', 5: 'PPPoE' }],
       ['5', 'L2 options', { 0: 'Compression', 1: 'Channel bundling', 2: 'Bundling + compression', 255: 'None' }],
-      ['6', 'Layer 1', { 0: 'HDLC 64k', 1: 'HDLC 56k', 2: 'ADSL', 3: 'V.110 9600', 4: 'Ethernet', 6: 'Serial', 9: 'VDSL', 67: 'V.110 19200', 131: 'V.110 38400' }],
+      ['6', 'Layer 1', { 0: 'HDLC 64k', 1: 'HDLC 56k', 2: 'AAL-5', 3: 'V.110 9600', 4: 'Ethernet', 6: 'Serial', 9: 'VDSL', 67: 'V.110 19200', 131: 'V.110 38400' }],
     ] },
     '2.2.20': { title: 'WAN IP parameters', path: 'Setup > WAN > IP-List', cols: [
       ['1', 'Remote site'], ['2', 'IP address'], ['3', 'Netmask'], ['4', 'Gateway'], ['5', 'DNS server'],
@@ -272,7 +273,8 @@
       ['5', 'Masquerading', { 0: 'Off', 1: 'On', 2: 'Intranet only' }], ['8', 'Routing tag'], ['7', 'Comment'],
     ] },
     '2.70.12.1': { title: 'IPv6 route', path: 'Setup > IPv6 > Router > Routing table', cols: [
-      ['1', 'Prefix'], ['3', 'Router (peer or IPv6)'], ['2', 'Routing tag'], ['5', 'Administrative distance'], ['4', 'Comment'],
+      ['1', 'Prefix'], ['6', 'Active', YES_NO], ['3', 'Router (peer or IPv6)'], ['2', 'Routing tag'],
+      ['5', 'Administrative distance'], ['4', 'Comment'], // 'Active': LCOS 10.72+
     ] },
 
     /* System */
