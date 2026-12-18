@@ -9,6 +9,7 @@ device types:
 - **Securepoint UTM** firewalls – the PDF configuration report (`.pdf`)
 - **WAGO managed switches** (852 series) – the CLI export `config.save`
 - **PLANET managed switches** (GS-4210 series) – the CLI export `running-config.cfg`
+- **LANCOM routers** (LCOS) – the configuration file saved with LANconfig / WEBconfig (`.lcf`)
 
 The device type is recognized from the file content (the extension only narrows the candidates).
 It is a **documentation tool** for maintenance work – not a management portal: there is no
@@ -29,7 +30,7 @@ No build step, no dependencies.
    python3 -m http.server 8000
    ```
    and open <http://localhost:8000>.
-2. Drop the exported config file (INSYS `.txt`, WAGO `config.save`, PLANET `running-config.cfg`) or the Securepoint report
+2. Drop the exported config file (INSYS `.txt`, WAGO `config.save`, PLANET `running-config.cfg`, LANCOM `.lcf`) or the Securepoint report
    (`.pdf`) onto the page or use **Open file…**.
    The **File type** selector in the top bar defaults to *Auto-detect*. Pick a type to force its
    parser (useful when a file name or extension is ambiguous, e.g. a `.txt` export); switching the
@@ -37,7 +38,7 @@ No build step, no dependencies.
 
 Sample files (anonymized): `reference/insys/example_config.txt`,
 `reference/securepoint/example_report.pdf`, `reference/wago-switch/example_config.save`,
-`reference/planet-switch/example_running-config.cfg`.
+`reference/planet-switch/example_running-config.cfg`, `reference/lancom/example_config.lcf`.
 
 ## Scope
 
@@ -75,8 +76,16 @@ Every device type has its own views (navigation shows only the loaded type).
 | Dashboard | ✅ | System (name, model, firmware, up time at export, management address, gateway, DNS), management access (users without their secrets, SNMP communities as access level + warning for default names, HTTPS redirect, spanning tree / MST region, voice VLAN OUIs), PoE (global mode, limit mode, temperature threshold, enabled ports, priorities), VLAN overview, front panel with VLAN mode / native or access VLAN / tagged VLANs / PoE per port, and every statement the parser does not interpret ("Other settings") |
 | VLANs | ✅ | Membership matrix VLAN × port (untagged, tagged, PVID / native VLAN marked) and per-port settings (mode – switch default marked –, PVID, untagged / tagged VLANs, PoE, warnings for undefined VLANs) |
 
-Only configuration state is rendered. Runtime data (serial number, firmware, uptime,
-online state, DHCP-assigned addresses) is not part of the export and is therefore not shown.
+**LANCOM router (LCOS):**
+
+| View | Status | Content |
+|---|---|---|
+| Dashboard | ✅ | System (name, model, firmware, serial number, MAC, domain, location, time zone, NTP), firewall / VPN summary, management access per interface, Ethernet ports (port → LAN interface → bridge group → network), IP networks with DHCP server, WAN (DSL broadband peers with PPP, routes, masquerading; DSL interfaces), VPN peers (IKEv2 and IKEv1: gateway, authentication, identities, proposals, DH groups, IKE-CFG, networks, routes) – every card has a **More details…** view with all settings of the entry and its profiles |
+| Firewall | ✅ | Status, rules sorted by priority (protocol / source / destination objects, action, expandable with all settings and the resolved objects), port forwarding, objects and actions with their definition explained |
+| Routing | ✅ | IPv4 routing table (default route, reject routes, router resolved to VPN / DSL peer, masquerading, tags) and IPv6 routing table |
+
+Only configuration state is rendered. Runtime data (uptime, link state,
+DHCP-assigned addresses; for most types also serial number and firmware) is not part of the exports and is therefore not shown.
 Secrets (passwords, PSKs, keys) are not rendered in the current views.
 
 ## Project structure
@@ -98,7 +107,8 @@ reference/<id>/             Anonymized sample files, specs
 ```
 
 Device modules: `insys` (INSYS icom OS), `securepoint` (Securepoint UTM), `wago-switch`
-(WAGO 852 managed switches), `planet-switch` (PLANET GS-4210 managed switches).
+(WAGO 852 managed switches), `planet-switch` (PLANET GS-4210 managed switches), `lancom`
+(LANCOM routers with LCOS).
 
 ### INSYS parser
 
@@ -191,6 +201,28 @@ A port without `switchport mode` is a trunk (switch default) with native VLAN 1.
 `snmp`, `poe`, `spanningTree`, `voiceVlan`, `services`, `vlans`, `interfaces`, `ports` (one entry per
 port with its effective mode, PVID, untagged / tagged VLANs and PoE state) and `warnings`.
 Statements it does not interpret are kept in `other` / `otherGlobals` and shown in the dashboard.
+
+### LANCOM parser
+
+A LANCOM `.lcf` file (LCOS configuration, saved with LANconfig or WEBconfig) holds no names, only
+numeric menu IDs (SNMP OIDs below `1.`). The file is usually Windows-1252 encoded; the module reads
+it as bytes and decodes UTF-8 when valid, Windows-1252 otherwise.
+
+| Line | Meaning |
+|---|---|
+| `(Konfiguration von 'NAME' vom DD.MM.YYYY)`, `[LANCOM 1783VAW] v10.50… / date`, `[TYPE: LCF; …]` | Header: device name, save date, model, firmware |
+| `{Setup}` | Section label (no own meaning for the IDs below it) |
+| `1.2.1 = NAME` | Scalar: `2.1` = Setup > Name |
+| `<1.2.7.30>` / `(1.2.7.30.<row>.<column>) = value` | Table `2.7.30` (Setup > TCP-IP > Network list), one cell |
+| `… == 0A1B…` | Value stored encrypted (reversible) – never shown, only "set" |
+| `{Secrets}` | Serial number, MAC, model, firmware (`2.2`–`2.5`, kept) and password hashes (dropped) |
+
+Tables without rows are not exported. `RouterLens.lancom.parseConfig(text)` returns `meta`,
+`scalars`, `tables`, `encrypted`, `deviceInfo`, `warnings` and the accessors `get(id)`, `table(id)`,
+`isEncrypted(id)`. Column names and value meanings live in `js/devices/lancom/schema.js`
+(`RouterLens.lancomSchema`): taken from the LCOS 10.50 menu reference and the LCOS MIB. Several
+LCOS switches are inverted (`0` = Yes for route / rule / interface "active"); bit fields (DH groups,
+ciphers, hashes) are decoded MSB-first. Columns the schema does not know are shown as "Column n".
 
 ### Adding a device type
 

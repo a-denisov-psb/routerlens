@@ -1,0 +1,20 @@
+/* LANCOM LCOS views (js/devices/lancom). Shared components live in css/app.css. */
+
+.lc-chip-list { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.lc-chip-object { margin: 1px 0; }
+
+.lc-route { font-size: 12.5px; }
+
+.lc-vpn-rule { font-size: 13px; }
+.lc-vpn-rule + .lc-vpn-rule { margin-top: 2px; }
+
+.lc-badge-accept { background: var(--on-soft); color: var(--on); }
+.lc-badge-deny { background: var(--rose-soft); color: var(--rose); }
+
+.lc-fw-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+
+.lc-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+@media (max-width: 1100px) {
+  .lc-grid-2 { grid-template-columns: minmax(0, 1fr); }
+}
