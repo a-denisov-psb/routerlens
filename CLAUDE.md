@@ -21,7 +21,7 @@ stay device-agnostic.
 - `js/core/` – shell, device + view registries (`app.js`), shared DOM helpers (`ui.js`).
   No vendor-specific code here.
 - `js/devices/<id>/` – one folder per device type (`insys`, `securepoint`, `wago-switch`, …):
-  - `device.js` registers the type via `RouterLens.devices.register({ id, label, fileLabel, extensions, binary?, open, hostname? })`.
+  - `device.js` registers the type via `RouterLens.devices.register({ id, label, fileLabel, category?, extensions, binary?, open, hostname? })`.
     `open()` returns parsed data, or `null` if the file is not this type's format, so detection never relies on the extension alone.
   - `parser.js` – pure parsing, browser global + `module.exports` for tests.
   - optional `ui.js` with helpers shared by this device's views.

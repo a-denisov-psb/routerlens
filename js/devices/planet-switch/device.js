@@ -12,6 +12,7 @@
     id: 'planet-switch',
     label: 'PLANET managed switch',
     fileLabel: 'a PLANET switch config (running-config.cfg)',
+    category: 'Switch',
     extensions: ['.cfg', '.txt', '.conf'],
     open: function (text, file) {
       if (!RouterLens.planetSwitch.detect(text)) return null;

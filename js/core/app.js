@@ -26,6 +26,7 @@
      *   id: string,                 unique id, referenced by views (e.g. 'insys')
      *   label: string,              human readable name (e.g. 'INSYS icom OS')
      *   fileLabel: string,          what to drop, for the start page (e.g. 'an INSYS icom OS export (.txt)')
+     *   category?: string,          groups the supported-types dialog (e.g. 'Router', 'Firewall', 'Switch')
      *   extensions: string[],       file name extensions this device may come as (e.g. ['.txt'])
      *   binary?: boolean,           true: `open` receives an ArrayBuffer instead of text
      *   open: function((string|ArrayBuffer), File): (Promise<*>|*),
@@ -358,40 +359,84 @@
       document.title = (hostname ? hostname + ' · ' : '') + view.label + ' · RouterLens';
     }
 
-    /** Start page shows at most this many types; longer lists end in a "+N more" entry. */
-    const TYPE_LIST_LIMIT = 5;
-
-    /** "an INSYS icom OS export (.txt)" -> "INSYS icom OS export (.txt)", for list items. */
+    /** "an INSYS icom OS export (.txt)" -> "INSYS icom OS export (.txt)", for table cells. */
     function fileName(device) {
       return (device.fileLabel || device.label + ' file').replace(/^an? /, '');
     }
 
+    /** Sets the "File type" select as if the user had picked it there. */
+    function chooseType(id) {
+      ui.closeModal();
+      if (typeSelect.value === id) return;
+      typeSelect.value = id;
+      typeSelect.dispatchEvent(new Event('change'));
+    }
+
+    /** Devices grouped by their optional `category`, groups in registration order, uncategorized last. */
+    function devicesByCategory() {
+      const groups = [];
+      devices.forEach(function (d) {
+        const name = d.category || 'Other';
+        let group = groups.find(function (g) { return g.name === name; });
+        if (!group) groups.push(group = { name: name, devices: [] });
+        group.devices.push(d);
+      });
+      const other = groups.findIndex(function (g) { return g.name === 'Other'; });
+      if (other !== -1) groups.push(groups.splice(other, 1)[0]);
+      return groups;
+    }
+
     function openTypesModal() {
+      const current = typeSelect.value;
+      const grouped = devicesByCategory();
+      const showGroups = grouped.length > 1;
+
+      function row(d) {
+        const select = function () { chooseType(d.id); };
+        return h('tr', {
+          class: 'types-row' + (d.id === current ? ' is-current' : ''),
+          tabindex: '0',
+          title: 'Use ' + d.label + ' for the next file',
+          onclick: select,
+          onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(); } },
+        },
+        h('td', { class: 'types-device' }, d.label,
+          d.id === current ? h('span', { class: 'types-current' }, 'selected') : null),
+        h('td', null, fileName(d)),
+        h('td', { class: 'types-ext' }, d.extensions.join(' ')));
+      }
+
       ui.openModal({
         title: 'Supported file types',
-        subtitle: devices.length + ' device types · detected automatically from the file content',
-        body: h('div', { class: 'table-wrap' },
-          h('table', { class: 'table' },
-            h('thead', null, h('tr', null, h('th', null, 'Device'), h('th', null, 'File'), h('th', null, 'Extensions'))),
-            h('tbody', null, devices.map(function (d) {
-              return h('tr', null,
-                h('td', { class: 'types-device' }, d.label),
-                h('td', null, fileName(d)),
-                h('td', { class: 'types-ext' }, d.extensions.join(' ')));
-            })))),
+        subtitle: 'Detected automatically from the file content. Pick a type to force it for the next file.',
+        body: [
+          current
+            ? h('p', { class: 'types-auto' },
+              h('button', { class: 'link-btn', type: 'button', onclick: function () { chooseType(''); } }, 'Switch back to auto-detect'))
+            : null,
+          h('div', { class: 'table-wrap' },
+            h('table', { class: 'table types-table' },
+              h('thead', null, h('tr', null, h('th', null, 'Device'), h('th', null, 'File'), h('th', null, 'Extensions'))),
+              grouped.map(function (g) {
+                return h('tbody', null,
+                  showGroups ? h('tr', { class: 'types-group' }, h('th', { colspan: '3' }, g.name)) : null,
+                  g.devices.map(row));
+              }))),
+        ],
       });
     }
+
+    /** Start page shows at most this many types; longer lists end in a "+N more" entry. */
+    const TYPE_LIST_LIMIT = 5;
 
     function typeList() {
       const overflow = devices.length > TYPE_LIST_LIMIT;
       const shown = overflow ? devices.slice(0, TYPE_LIST_LIMIT - 1) : devices;
       return h('ul', { class: 'type-list' },
-        shown.map(function (d) { return h('li', null, fileName(d)); }),
-        overflow
-          ? h('li', { class: 'type-list-more' },
-            h('button', { class: 'link-btn', type: 'button', onclick: openTypesModal },
-              '+ ' + (devices.length - shown.length) + ' more…'))
-          : null);
+        shown.map(function (d) { return h('li', null, d.label); }),
+        h('li', { class: 'type-list-more' },
+          h('button', { class: 'link-btn', type: 'button', onclick: openTypesModal },
+            overflow ? '+ ' + (devices.length - shown.length) + ' more…' : 'File types & extensions…')));
     }
 
     function emptyState() {
@@ -401,7 +446,10 @@
           h('div', { class: 'dropzone-icon', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>' }),
           h('h1', null, 'Open a device config export'),
           forced
-            ? h('p', null, 'Drop ' + (forced.fileLabel || 'a ' + forced.label + ' file') + ' here or choose it from disk.')
+            ? [
+              h('p', { class: 'forced-type' }, 'Drop ' + (forced.fileLabel || 'a ' + forced.label + ' file') + ' here or choose it from disk.'),
+              h('p', null, h('button', { class: 'link-btn', type: 'button', onclick: openTypesModal }, 'Other file types…')),
+            ]
             : [h('p', null, 'Drop a file here or choose it from disk. Supported:'), typeList()],
           h('button', { class: 'btn btn-primary', type: 'button', onclick: function () { fileInput.click(); } }, 'Choose file'),
           h('p', { class: 'privacy' }, 'The file is parsed locally in your browser and is never uploaded.')));

@@ -11,6 +11,7 @@
     id: 'insys',
     label: 'INSYS icom OS',
     fileLabel: 'an INSYS icom OS export (.txt)',
+    category: 'Router',
     extensions: ['.txt', '.cfg', '.conf'],
     open: function (text, file) {
       let config;

@@ -235,6 +235,7 @@ RouterLens.devices.register({
   id: 'acme',
   label: 'ACME router',
   fileLabel: 'an ACME export (.cfg)',   // start page text
+  category: 'Router',                   // optional: groups the supported-types dialog
   extensions: ['.cfg'],                 // candidates; content decides
   binary: false,                        // true: open() gets an ArrayBuffer
   open: function (text, file) { return looksLikeAcme(text) ? parse(text) : null; },

@@ -12,6 +12,7 @@
     id: 'wago-switch',
     label: 'WAGO managed switch',
     fileLabel: 'a WAGO switch config (config.save)',
+    category: 'Switch',
     extensions: ['.save', '.txt', '.cfg', '.conf'],
     open: function (text, file) {
       if (!RouterLens.wagoSwitch.detect(text)) return null;

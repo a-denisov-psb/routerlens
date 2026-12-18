@@ -26,6 +26,7 @@
     id: 'securepoint',
     label: 'Securepoint UTM',
     fileLabel: 'a Securepoint UTM report (.pdf)',
+    category: 'Firewall',
     extensions: ['.pdf'],
     binary: true,
     open: async function (buffer, file) {

@@ -13,6 +13,7 @@
     id: 'lancom',
     label: 'LANCOM LCOS',
     fileLabel: 'a LANCOM configuration (.lcf)',
+    category: 'Router',
     extensions: ['.lcf'],
     // Binary so the module can pick the text encoding itself (LCF is mostly Windows-1252).
     binary: true,
