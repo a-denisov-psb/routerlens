@@ -311,6 +311,20 @@ code, pre { font-family: var(--mono); font-size: 13px; }
 .dropzone .privacy { margin: 18px 0 0; font-size: 12px; color: var(--muted); }
 .dropzone-icon { width: 52px; height: 52px; margin: 0 auto; color: var(--primary); }
 
+/* Supported types on the start page: a plain bullet list, left-aligned inside the centered box. */
+.type-list {
+  display: table;
+  margin: -10px auto 20px;
+  padding-left: 20px;
+  text-align: left;
+  color: var(--text-2);
+}
+.type-list li + li { margin-top: 3px; }
+.type-list-more { list-style: none; margin-left: -2px; }
+
+.types-device { white-space: nowrap; }
+.types-ext { font-family: var(--mono); font-size: 12px; color: var(--text-2); white-space: nowrap; }
+
 .drop-overlay {
   position: fixed;
   inset: 0;

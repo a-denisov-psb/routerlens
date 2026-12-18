@@ -358,19 +358,51 @@
       document.title = (hostname ? hostname + ' · ' : '') + view.label + ' · RouterLens';
     }
 
-    function fileList() {
-      const forced = selectedDevice();
-      const labels = (forced ? [forced] : devices).map(function (d) { return d.fileLabel || d.label; });
-      if (labels.length < 2) return labels.join('');
-      return labels.slice(0, -1).join(', ') + ' or ' + labels[labels.length - 1];
+    /** Start page shows at most this many types; longer lists end in a "+N more" entry. */
+    const TYPE_LIST_LIMIT = 5;
+
+    /** "an INSYS icom OS export (.txt)" -> "INSYS icom OS export (.txt)", for list items. */
+    function fileName(device) {
+      return (device.fileLabel || device.label + ' file').replace(/^an? /, '');
+    }
+
+    function openTypesModal() {
+      ui.openModal({
+        title: 'Supported file types',
+        subtitle: devices.length + ' device types · detected automatically from the file content',
+        body: h('div', { class: 'table-wrap' },
+          h('table', { class: 'table' },
+            h('thead', null, h('tr', null, h('th', null, 'Device'), h('th', null, 'File'), h('th', null, 'Extensions'))),
+            h('tbody', null, devices.map(function (d) {
+              return h('tr', null,
+                h('td', { class: 'types-device' }, d.label),
+                h('td', null, fileName(d)),
+                h('td', { class: 'types-ext' }, d.extensions.join(' ')));
+            })))),
+      });
+    }
+
+    function typeList() {
+      const overflow = devices.length > TYPE_LIST_LIMIT;
+      const shown = overflow ? devices.slice(0, TYPE_LIST_LIMIT - 1) : devices;
+      return h('ul', { class: 'type-list' },
+        shown.map(function (d) { return h('li', null, fileName(d)); }),
+        overflow
+          ? h('li', { class: 'type-list-more' },
+            h('button', { class: 'link-btn', type: 'button', onclick: openTypesModal },
+              '+ ' + (devices.length - shown.length) + ' more…'))
+          : null);
     }
 
     function emptyState() {
+      const forced = selectedDevice();
       return h('div', { class: 'empty-state' },
         h('div', { class: 'dropzone' },
           h('div', { class: 'dropzone-icon', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>' }),
           h('h1', null, 'Open a device config export'),
-          h('p', null, 'Drop ' + fileList() + ' here or choose it from disk.'),
+          forced
+            ? h('p', null, 'Drop ' + (forced.fileLabel || 'a ' + forced.label + ' file') + ' here or choose it from disk.')
+            : [h('p', null, 'Drop a file here or choose it from disk. Supported:'), typeList()],
           h('button', { class: 'btn btn-primary', type: 'button', onclick: function () { fileInput.click(); } }, 'Choose file'),
           h('p', { class: 'privacy' }, 'The file is parsed locally in your browser and is never uploaded.')));
     }
